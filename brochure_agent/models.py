@@ -1,86 +1,50 @@
-from __future__ import annotations
+from pydantic import BaseModel, ConfigDict, Field
 
-from dataclasses import dataclass
-from pathlib import Path
-
-from pydantic import BaseModel, Field
+DEFAULT_MODEL = "gpt-6.2-sol"
 
 
-SUPPORTED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
-DEFAULT_MODEL = "gpt-5.5"
+class SourceModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
-class FeatureRow(BaseModel):
-    label: str
-    values: list[str] = Field(default_factory=list)
-
-
-class RoomEntry(BaseModel):
+class Room(SourceModel):
     name: str
-    size: str
+    measurement: str
 
 
-class RoomSection(BaseModel):
-    title: str
-    area_text: str
-    rooms: list[RoomEntry] = Field(default_factory=list)
+class Floor(SourceModel):
+    heading: str = Field(description="Floor name and its area if explicitly listed, e.g. Main (1,020 sq. ft.)")
+    rooms: list[Room]
 
 
-class ListingExtraction(BaseModel):
+class PhotoChoice(SourceModel):
+    index: int = Field(description="Zero-based index printed immediately before the uploaded image")
+    caption: str = Field(description="Empty for the cover. For gallery photos use one grounded, photo-specific caption.")
+
+
+class BrochureCopy(SourceModel):
     address: str
-    short_address: str
+    headline: str
+    beds_baths: str
     price: str
-    bedrooms: int | None = None
-    bathrooms: int | None = None
-    total_sqft: str | None = None
-    summary_bullets: list[str] = Field(default_factory=list)
-    feature_rows: list[FeatureRow] = Field(default_factory=list)
-    room_sections: list[RoomSection] = Field(default_factory=list)
+    mls: str
+    summary: list[str]
+    location: str
+    style: str
+    heating: str
+    fireplace: str
+    parking: list[str]
+    includes: list[str]
+    taxes: str
+    year_built: int | None = Field(description="Construction year explicitly stated by a source")
+    age_years: int | None = Field(description="Age in years explicitly stated by a source")
+    floors: list[Floor]
+    total: str = Field(description="Total area with units and label, e.g. Total (2,100 sq. ft.)")
+    photos: list[PhotoChoice]
+    warnings: list[str] = Field(description="Brief factual questions or omissions for the agent to review, excluded from print")
 
 
-class ImageInsight(BaseModel):
-    file_name: str
-    scene_type: str
-    room_type: str
-    caption: str
-    showcase_score: int = Field(ge=1, le=10)
-    front_exterior: bool = False
-    exterior: bool = False
-    avoid: bool = False
-    avoid_reason: str = ""
-
-
-class ImageBatchAnalysis(BaseModel):
-    images: list[ImageInsight]
-
-
-class CaptionItem(BaseModel):
-    file_name: str
-    caption: str
-
-
-class BrochureCopyResponse(BaseModel):
-    title: str
-    summary_bullets: list[str] = Field(default_factory=list)
-    captions: list[CaptionItem] = Field(default_factory=list)
-
-
-@dataclass
-class SelectedImage:
-    path: Path
-    caption: str
-    showcase_score: int
-    scene_type: str
-    room_type: str
-    front_exterior: bool
-    exterior: bool
-
-
-@dataclass
-class AppConfig:
-    pdf_path: Path
-    image_dir: Path
-    template_path: Path
-    output_path: Path
-    model: str = DEFAULT_MODEL
-
+class DraftResult(BaseModel):
+    draft: dict[str, str]
+    photo_order: list[int]
+    warnings: list[str]
