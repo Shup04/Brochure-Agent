@@ -37,6 +37,12 @@ class BrochureTemplateTests(unittest.TestCase):
                 if match:
                     fields[match[1]] = "".join(sample.itertext())
             self.assertEqual(fit_issues(fields), {})
+            original_summary = {key: text for key, text in fields.items() if key.startswith("summary_")}
+            self.assertEqual(len(original_summary), 11)
+            with ZipFile(BytesIO(render_brochure(original_summary))) as brochure:
+                text_runs = {node.text for node in document_xml(brochure).iter(W + "t")}
+                for text in original_summary.values():
+                    self.assertIn(text.strip(), text_runs)
             self.assertEqual(set(original.namelist()), set(template.namelist()))
             mutable = {*PHOTO_PARTS, DOCUMENT, "docProps/core.xml"}
             for part in set(template.namelist()) - mutable:

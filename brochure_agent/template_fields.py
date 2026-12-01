@@ -6,7 +6,9 @@ FIELD_LIMITS = {
     "beds_baths": 26,
     "price": 24,
     "mls": 23,
-    **{f"summary_{i}": 125 for i in range(1, 12)},
+    # The longest bullet in the handmade brochure is 225 characters.
+    # fit_issues also checks the printed height of all eleven bullets together.
+    **{f"summary_{i}": 225 for i in range(1, 12)},
     **{f"caption_{i}": 95 for i in range(1, 11)},
     "location": 24,
     "style": 24,

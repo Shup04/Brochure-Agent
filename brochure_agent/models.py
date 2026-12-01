@@ -28,7 +28,6 @@ class BrochureCopy(SourceModel):
     beds_baths: str
     price: str
     mls: str
-    summary: list[str]
     location: str
     style: str
     heating: str
@@ -42,6 +41,10 @@ class BrochureCopy(SourceModel):
     total: str = Field(description="Total area with units and label, e.g. Total (2,100 sq. ft.)")
     photos: list[PhotoChoice]
     warnings: list[str] = Field(description="Brief factual questions or omissions for the agent to review, excluded from print")
+    summary: list[str] = Field(description=(
+        "Front-page brochure copy, in reading order. After gathering the facts, select the details "
+        "that tell this home's story and write the finished tour in the office voice. One bullet per entry."
+    ))
 
 
 class DraftResult(BaseModel):
