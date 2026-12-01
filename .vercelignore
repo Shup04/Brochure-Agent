@@ -1,0 +1,12 @@
+# Only the web app and the reusable template belong in a deployment.
+*
+!main.py
+!requirements.txt
+!.python-version
+!vercel.json
+!brochure_agent/
+!brochure_agent/*.py
+!templates/
+!templates/brochure.docx
+!public/
+!public/**

@@ -34,3 +34,9 @@ test_output*.pptx
 # OS files
 .DS_Store
 Thumbs.db
+
+# Word source material, generated documents, and local Vercel configuration
+*.docx
+*.eml
+!templates/brochure.docx
+.vercel/
