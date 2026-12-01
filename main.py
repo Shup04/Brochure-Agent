@@ -3,6 +3,7 @@
 import json
 import os
 import re
+from base64 import b64encode
 from contextlib import asynccontextmanager
 from hmac import compare_digest
 from pathlib import Path
@@ -46,16 +47,21 @@ async def request_error(_request: Request, exc: RequestError):
     return JSONResponse(body, status_code=exc.status, headers=PRIVATE)
 
 
+def local_workspace(request: Request) -> bool:
+    loopback = {"127.0.0.1", "::1", "localhost"}
+    return (not os.environ.get("VERCEL") and request.client is not None
+            and request.client.host in loopback and request.url.hostname in loopback)
+
+
 def authorize(request: Request) -> None:
     password = os.environ.get("BROCHURE_PASSWORD", "")
     if not password:
-        loopback = {"127.0.0.1", "::1", "localhost"}
-        if (not os.environ.get("VERCEL") and request.client
-                and request.client.host in loopback and request.url.hostname in loopback):
+        if local_workspace(request):
             return
-        raise RequestError("The site owner needs to set the workspace password.", 503)
-    given = request.headers.get("Authorization", "")
-    if not compare_digest(given.encode(), f"Bearer {password}".encode()):
+        raise RequestError("Set BROCHURE_PASSWORD in the server environment. On Vercel, redeploy after saving it.", 503)
+    given = request.headers.get("Authorization", "").encode()
+    basic = b"Basic " + b64encode(b":" + password.encode())
+    if not compare_digest(given, basic) and not compare_digest(given, f"Bearer {password}".encode()):
         raise RequestError("Enter the workspace password to continue.", 401)
 
 
@@ -108,8 +114,15 @@ def text_field(form: FormData, key: str, default: str = "") -> str:
 
 
 @app.get("/api/template")
-def template():
-    return {"field_limits": FIELD_LIMITS, "photo_count": PHOTO_SLOTS}
+def template(request: Request):
+    return {"field_limits": FIELD_LIMITS, "photo_count": PHOTO_SLOTS,
+            "password_required": bool(os.environ.get("BROCHURE_PASSWORD")) or not local_workspace(request)}
+
+
+@app.post("/api/access")
+async def access(request: Request):
+    authorize(request)
+    return Response(status_code=204, headers=PRIVATE)
 
 
 @app.post("/api/draft")

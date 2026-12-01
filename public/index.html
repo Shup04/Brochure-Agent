@@ -24,7 +24,14 @@
       <p id="intro-text">Gather your listing materials, then review the copy before downloading your Word brochure.</p>
     </div>
     <div class="layout">
-      <div class="work">
+      <form class="panel" id="access-form" method="post" aria-labelledby="access-title">
+        <div class="section-heading"><h2 id="access-title">Workspace access</h2></div>
+        <label for="passphrase">Office password</label>
+        <input id="passphrase" type="password" required autocomplete="current-password" aria-describedby="access-error">
+        <p id="access-error" role="alert" hidden></p>
+        <div class="action-row"><button class="primary" type="submit">Unlock workspace</button></div>
+      </form>
+      <div id="listing" class="work" hidden>
         <section id="materials" class="panel" aria-labelledby="materials-title">
           <div class="section-heading"><span class="section-icon" aria-hidden="true">▤</span><h2 id="materials-title">Listing materials</h2></div>
           <label for="notes">Email or property notes</label>
@@ -69,12 +76,5 @@
     </div>
     <noscript>This workspace requires JavaScript to prepare photos and download brochures.</noscript>
   </main>
-  <dialog id="access" aria-labelledby="access-title">
-    <form method="dialog" id="access-form"><h2 id="access-title">Workspace access</h2>
-      <p id="access-help">Enter the office passphrase to continue.</p>
-      <label for="passphrase">Passphrase</label><input id="passphrase" type="password" required autocomplete="current-password">
-      <div class="action-row"><button class="primary" value="continue">Continue</button><button class="link-button" value="cancel" formnovalidate>Cancel</button></div>
-    </form>
-  </dialog>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Brochure Agent
 
-Turn listing emails, documents and property photos into an editable, two-page Word brochure. The website uses the office’s handmade landscape Letter layout for every property. Open the site in a browser, enter the office passphrase when prompted, and download the finished brochure.
+Turn listing emails, documents and property photos into an editable, two-page Word brochure. The website uses the office’s handmade landscape Letter layout for every property. Open the site in a browser, enter the **Office password** on the first screen and choose **Unlock workspace**. You can then prepare and download a brochure.
 
 ## Make a brochure
 

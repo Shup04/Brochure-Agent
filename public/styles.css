@@ -96,9 +96,7 @@ summary { padding: 1.05rem 1.25rem; color: var(--forest); font: 400 1.3rem/1.4 v
 .issue-link { background: transparent; border: 0; padding: .25rem 0; text-align: left; color: inherit; text-decoration: underline; text-underline-offset: .2em; }
 #editor [aria-invalid=true] { border: 2px solid #a04f20; }
 #editor [aria-invalid=true] + .field-hint { display: block; color: #803a18; }
-dialog { max-width: min(26rem, 90vw); border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); padding: 1.5rem; color: var(--forest); }
-dialog::backdrop { background: rgb(26 40 33 / .45); }
-dialog p { margin-block: .65rem 1rem; }
+#access-error { color: #803a18; margin-top: .6rem; }
 @media (max-width: 760px) {
   .layout { grid-template-columns: 1fr; }
   .template-card { display: grid; grid-template-columns: minmax(90px, 34%) 1fr; }

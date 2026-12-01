@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from base64 import b64encode
 from io import BytesIO
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -27,12 +28,23 @@ class WebWorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(self.client.aclose)
 
     async def test_hosted_routes_require_workspace_access(self):
-        for route in ("draft", "render"):
+        for route in ("access", "draft", "render"):
             denied = await self.client.post(f"/api/{route}", headers={"Authorization": "Bearer incorrect"})
             self.assertEqual(denied.status_code, 401)
             with patch.dict(os.environ, {"BROCHURE_PASSWORD": ""}):
                 unconfigured = await self.client.post(f"/api/{route}")
                 self.assertEqual(unconfigured.status_code, 503)
+
+    async def test_unlock_before_uploading(self):
+        password = "Büro 🔑"
+        header = b64encode((":" + password).encode()).decode("ascii")
+        with patch.dict(os.environ, {"BROCHURE_PASSWORD": password}):
+            config = await self.client.get("/api/template")
+            self.assertTrue(config.json()["password_required"])
+            unlocked = await self.client.post("/api/access", headers={"Authorization": "Basic " + header})
+            self.assertEqual(unlocked.status_code, 204)
+            self.assertIn("no-store", unlocked.headers["cache-control"])
+            self.assertFalse(unlocked.content)
 
     async def test_draft_and_reviewed_download(self):
         picture = BytesIO()

@@ -10,7 +10,8 @@ const photos = [];
 let slots = Array(SLOT_COUNT).fill(null);
 let draft = {};
 let hasDraft = false;
-let passphrase = "";
+let authorization = "";
+let resumeUpload;
 let busy = false;
 let edited = false;
 let fieldLimits = {};
@@ -234,29 +235,64 @@ async function attachPhotos(form, selected, maxSide) {
   }
 }
 
-async function askPassphrase(retry) {
-  const dialog = $("#access"), input = $("#passphrase");
-  $("#access-help").textContent = retry ? "That passphrase was declined. Enter the office passphrase to try again." : "Enter the office passphrase to continue.";
-  input.value = "";
-  dialog.returnValue = "";
-  const closed = new Promise(resolve => dialog.addEventListener("close", resolve, { once: true }));
-  dialog.showModal();
-  input.focus();
-  await closed;
-  const value = input.value;
-  input.value = "";
-  if (dialog.returnValue !== "continue" || !value) throw new Error("Workspace access is needed to finish this step.");
-  return value;
+function showAccessError(text) {
+  $("#access-error").textContent = text;
+  $("#access-error").hidden = !text;
 }
+
+function openWorkspace() {
+  $("#access-form").hidden = true;
+  $("#listing").hidden = false;
+}
+
+$("#access-form").onsubmit = async event => {
+  event.preventDefault();
+  const button = $("#access-form button");
+  if (button.disabled) return;
+  button.disabled = true;
+  showAccessError("");
+  const input = $("#passphrase");
+  const bytes = new TextEncoder().encode(":" + input.value);
+  const header = "Basic " + btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(""));
+  try {
+    const response = await fetch("/api/access", { method: "POST", headers: { Authorization: header } });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      showAccessError(response.status === 401 ? "That office password didn’t match. Try again." :
+        payload.error || "The workspace could not verify the password. Try again.");
+      input.focus();
+      input.select();
+      return;
+    }
+    authorization = header;
+    input.value = "";
+    openWorkspace();
+    if (resumeUpload) {
+      resumeUpload();
+      resumeUpload = undefined;
+    } else {
+      $("#notes").focus();
+    }
+  } catch {
+    showAccessError("The workspace could not reach the server. Check your connection and try again.");
+  } finally {
+    button.disabled = false;
+  }
+};
 
 async function post(path, form) {
   while (true) {
     let response;
     try {
-      response = await fetch(path, { method: "POST", headers: passphrase ? { Authorization: `Bearer ${passphrase}` } : {}, body: form });
+      response = await fetch(path, { method: "POST", headers: authorization ? { Authorization: authorization } : {}, body: form });
     } catch { throw new Error("The workspace could not reach the server. Check your connection and try again."); }
     if (response.status === 401) {
-      passphrase = await askPassphrase(Boolean(passphrase));
+      authorization = "";
+      $("#listing").hidden = true;
+      $("#access-form").hidden = false;
+      showAccessError("Enter the current office password to finish this step.");
+      $("#passphrase").focus();
+      await new Promise(resolve => { resumeUpload = resolve; });
       continue;
     }
     if (response.ok) return response;
@@ -486,6 +522,7 @@ $("#new-brochure").onclick = () => {
 fetch("/api/template").then(async response => {
   if (response.ok) {
     const template = await response.json();
+    if (template.password_required === false) openWorkspace();
     fieldLimits = template.field_limits || {};
     validateEditor();
   }
