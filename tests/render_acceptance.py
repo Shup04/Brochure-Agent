@@ -43,7 +43,7 @@ Office._fields_ = [('cls', C.POINTER(OfficeClass))]
 Document._fields_ = [('cls', C.POINTER(DocumentClass))]
 
 
-def render(pptx: Path, pdf: Path, install: Path) -> None:
+def render(docx: Path, pdf: Path, install: Path) -> None:
     library = C.CDLL(str(install / 'libsofficeapp.so'))
     library.libreofficekit_hook_2.argtypes = [C.c_char_p, C.c_char_p]
     library.libreofficekit_hook_2.restype = OfficePointer
@@ -53,7 +53,7 @@ def render(pptx: Path, pdf: Path, install: Path) -> None:
         if not office:
             raise RuntimeError('LibreOfficeKit initialization failed')
         try:
-            document = office.contents.cls.contents.load(office, str(pptx.resolve()).encode())
+            document = office.contents.cls.contents.load(office, str(docx.resolve()).encode())
             if not document:
                 raise RuntimeError(office.contents.cls.contents.error(office))
             try:
@@ -68,8 +68,8 @@ def render(pptx: Path, pdf: Path, install: Path) -> None:
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('pptx', type=Path)
+    parser.add_argument('docx', type=Path)
     parser.add_argument('pdf', type=Path)
     parser.add_argument('--install', type=Path, default=Path('/usr/lib/libreoffice/program'))
     args = parser.parse_args()
-    render(args.pptx, args.pdf, args.install)
+    render(args.docx, args.pdf, args.install)

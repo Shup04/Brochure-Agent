@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#203d34">
+  <title>Brochure Agent</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to workspace</a>
+  <header class="masthead"><div class="shell mast-inner">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Brochure Agent</div>
+    <ol class="steps" aria-label="Brochure progress">
+      <li id="step-materials" aria-current="step"><span>1</span> Materials</li>
+      <li id="step-review"><span>2</span> Review &amp; export</li>
+    </ol>
+  </div></header>
+  <main id="workspace" class="shell" tabindex="-1">
+    <div class="intro">
+      <h1 id="heading" tabindex="-1">Create a brochure</h1>
+      <p id="intro-text">Gather your listing materials, then review the copy before downloading your Word brochure.</p>
+    </div>
+    <div class="layout">
+      <div class="work">
+        <section id="materials" class="panel" aria-labelledby="materials-title">
+          <div class="section-heading"><span class="section-icon" aria-hidden="true">▤</span><h2 id="materials-title">Listing materials</h2></div>
+          <label for="notes">Email or property notes</label>
+          <textarea id="notes" rows="5" maxlength="100000" placeholder="Paste the listing email, property description or notes here…"></textarea>
+          <div class="drop" id="documents-drop">
+            <span class="file-glyph" aria-hidden="true"></span>
+            <div class="upload-info"><strong>Listing documents</strong><small>PDF, DOCX, EML or TXT</small></div>
+            <button class="outline" type="button" id="choose-documents">Add files</button>
+            <input id="documents" hidden type="file" multiple accept=".pdf,.docx,.eml,.txt">
+          </div>
+          <ul id="document-list" class="files" aria-label="Selected documents"></ul>
+          <div class="drop" id="photos-drop">
+            <span class="photo-glyph" aria-hidden="true">▧</span>
+            <div class="upload-info"><strong>Property photos</strong><small>JPG, PNG or WebP · up to 30 photos</small></div>
+            <button class="outline" type="button" id="choose-photos">Add photos</button>
+            <input id="photos" hidden type="file" multiple accept=".jpg,.jpeg,.png,.webp">
+          </div>
+          <ul id="photo-list" class="files photo-files" aria-label="Selected photos"></ul>
+          <div class="action-row"><button class="primary" id="generate" type="button">Draft with AI</button><button class="link-button" id="manual" type="button">Enter details manually</button></div>
+          <p class="hint privacy">AI drafting sends these materials to OpenAI for processing.</p>
+        </section>
+        <section id="review" hidden aria-label="Brochure review">
+          <div class="review-top"><button class="link-button" type="button" id="back">Edit listing materials</button></div>
+          <div id="warnings" hidden><h2>Check these details</h2><ul></ul></div>
+          <form id="editor">
+            <div id="fields"></div>
+            <div class="action-row"><button class="primary" id="download" type="submit">Download Word brochure</button><button class="link-button" type="button" id="new-brochure" hidden>Start another brochure</button></div>
+          </form>
+        </section>
+        <p id="notice" role="status" aria-live="polite" tabindex="-1" hidden></p>
+        <p id="failure" role="alert" tabindex="-1" hidden></p>
+      </div>
+      <aside class="template-card" aria-labelledby="template-title">
+        <img class="illustration" src="/illustrative-home.webp" alt="" width="800" height="533">
+        <div class="template-info">
+          <div class="tag">Office template</div>
+          <h2 id="template-title">Property brochure</h2>
+          <p>Your office’s Word layout, with its original fonts, photo frames and spacing.</p>
+          <dl><div><dt>File format</dt><dd>Word (.docx)</dd></div><div><dt>Page layout</dt><dd>2 pages</dd></div><div><dt>Photo spaces</dt><dd>1 cover + 10 inside</dd></div></dl>
+        </div>
+      </aside>
+    </div>
+    <noscript>This workspace requires JavaScript to prepare photos and download brochures.</noscript>
+  </main>
+  <dialog id="access" aria-labelledby="access-title">
+    <form method="dialog" id="access-form"><h2 id="access-title">Workspace access</h2>
+      <p id="access-help">Enter the office passphrase to continue.</p>
+      <label for="passphrase">Passphrase</label><input id="passphrase" type="password" required autocomplete="current-password">
+      <div class="action-row"><button class="primary" value="continue">Continue</button><button class="link-button" value="cancel" formnovalidate>Cancel</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
