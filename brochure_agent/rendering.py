@@ -12,6 +12,7 @@ from lxml import etree
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .template_fields import FIELD_LIMITS
+from .template_fit import TemplateFitError, field_label, fit_issues, room_line
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "brochure.docx"
 DOCUMENT = "word/document.xml"
@@ -23,31 +24,15 @@ R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 # outside this list are the original team card and ornamental divider.
 PHOTO_PARTS = tuple(f"word/media/image{i}.jpg" for i in (7, 1, 2, 3, 4, 5, 9, 10, 11, 12, 13))
 
-# The sample aligns room measurements with spaces at roughly 8.6 em. Use
-# Times New Roman Bold character advances (hundredths of an em) so the same
-# room label gives the same alignment regardless of the server's fonts.
-_ROOM_WIDTHS = dict(zip(
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ",
-    (72, 67, 72, 72, 67, 61, 78, 78, 39, 50, 78, 67, 94, 72, 78, 61, 78, 72,
-     56, 67, 72, 72, 100, 72, 72, 67, 50, 56, 44, 56, 44, 33, 50, 56, 28, 33,
-     56, 28, 83, 56, 50, 56, 56, 44, 39, 33, 56, 50, 72, 50, 50, 44, 25),
-    strict=True,
-))
-
 
 def _field_text(key: str, fields: Mapping[str, str]) -> str:
     text = fields.get(key, "")
     if not isinstance(text, str) or len(text) > FIELD_LIMITS[key]:
-        raise ValueError(f"{key} must be text of at most {FIELD_LIMITS[key]} characters.")
+        raise ValueError(f"{field_label(key)} must be text of at most {FIELD_LIMITS[key]} characters.")
     if any(ord(c) < 32 or 0xd800 <= ord(c) <= 0xdfff or ord(c) in (0xfffe, 0xffff) for c in text):
-        raise ValueError(f"{key} must be a single line of printable text.")
-    if key.startswith("room_") and "|" in text:
-        room, size = (part.strip() for part in text.split("|", 1))
-        if room and size:
-            width = sum(_ROOM_WIDTHS.get(c, 50) for c in room)
-            padding = " " * max(2, round((860 - width) / 25))
-            return room + padding + size
-        return room or size
+        raise ValueError(f"{field_label(key)} must be a single line of printable text.")
+    if key.startswith("room_"):
+        return room_line(text)
     return text.strip()
 
 
@@ -112,6 +97,8 @@ def render_brochure(fields: Mapping[str, str], photos: Sequence[bytes | None] = 
     with ZipFile(TEMPLATE) as template, ZipFile(output, "w") as result:
         document = etree.fromstring(template.read(DOCUMENT))
         _fill_document(document, fields)
+        if issues := fit_issues(fields):
+            raise TemplateFitError(issues)
         frames = _photo_dimensions(document, template.read("word/_rels/document.xml.rels"))
         changes = {DOCUMENT: etree.tostring(document, encoding="UTF-8", xml_declaration=True, standalone=True)}
         for index, raw in enumerate(photos):

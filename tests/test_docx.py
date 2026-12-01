@@ -1,6 +1,7 @@
 import unittest
 from io import BytesIO
 from pathlib import Path
+import re
 from zipfile import ZipFile
 
 from lxml import etree
@@ -8,6 +9,7 @@ from PIL import Image
 
 from brochure_agent.rendering import DOCUMENT, PHOTO_PARTS, TEMPLATE, W, render_brochure
 from brochure_agent.template_fields import FIELD_LIMITS
+from brochure_agent.template_fit import TemplateFitError, fit_issues
 
 
 def document_xml(package):
@@ -28,6 +30,13 @@ class BrochureTemplateTests(unittest.TestCase):
             self.skipTest("Private reference document is only present on the owner's machine")
         with ZipFile(source) as original, ZipFile(TEMPLATE) as template:
             self.assertEqual(layout(document_xml(original)), layout(document_xml(template)))
+            # The width estimate must also admit the original's printed content.
+            fields = {}
+            for sample, tagged in zip(document_xml(original).iter(W + "p"), document_xml(template).iter(W + "p")):
+                match = re.search(r"\{\{(\w+)\}\}", "".join(tagged.itertext()))
+                if match:
+                    fields[match[1]] = "".join(sample.itertext())
+            self.assertEqual(fit_issues(fields), {})
             self.assertEqual(set(original.namelist()), set(template.namelist()))
             mutable = {*PHOTO_PARTS, DOCUMENT, "docProps/core.xml"}
             for part in set(template.namelist()) - mutable:
@@ -73,6 +82,31 @@ class BrochureTemplateTests(unittest.TestCase):
                         self.assertEqual(picture.getpixel((0, 0)), (255, 255, 255))
             numbers = [n.get(W + "val") for n in document_xml(package).iter(W + "numId")]
             self.assertEqual(numbers, ["10"] + ["0"] * 10)
+
+    def test_wide_text_is_reported_under_character_limits(self):
+        fields = {
+            "address": "410-1234 West Woodlands Boulevard",
+            "location": "North Thompson Valley",
+            "level_1": "Western Mountain Wing (2,000)",
+            "room_1_2": "Family / Recreation Room | 17’11 x 14’2",
+            "caption_3": "WIDE WINDOWS OVERLOOK THE MOUNTAINS FROM THIS WEST-FACING ROOM WITH WRAPAROUND VALLEY VIEWS",
+        }
+        self.assertTrue(all(len(value) <= FIELD_LIMITS[key] for key, value in fields.items()))
+        with self.assertRaises(TemplateFitError) as caught:
+            render_brochure(fields)
+        self.assertEqual(set(caught.exception.issues), set(fields))
+        self.assertIn("Level 1, room 2", caught.exception.issues["room_1_2"])
+        self.assertFalse(fit_issues({
+            "address": "104-789 Little Lilac Trail", "headline": "Welcoming Mountain Home With Views Across The Valley",
+            "room_1_2": "Family Room | 17’11 x 14’2", "level_1": "Main floor (1,834 sq. ft.)",
+            "caption_3": "The spacious family room with large windows opens to the covered deck with mountain views.",
+        }))
+
+    def test_summary_capacity_is_shared_across_all_eleven_bullets(self):
+        text = "MULTIPURPOSE ROOMS WITH WIDE WINDOWS OVERLOOK THE MOUNTAINS AND OFFER ACCESS TO THE COVERED DECK AND PRIVATE GARDEN"
+        fields = {f"summary_{i}": text for i in range(1, 12)}
+        self.assertEqual(set(fit_issues(fields)), {"summary_1"})
+        self.assertFalse(fit_issues({"summary_1": text}))
 
     def test_invalid_content_is_rejected(self):
         for fields, photos in [
